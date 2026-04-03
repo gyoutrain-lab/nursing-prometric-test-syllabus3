@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SCFHS Prometric Baseline System</title>
+
+<style>
+body { font-family: Arial; background:#f4f6f8; padding:20px; }
+h1 { margin-bottom:5px; }
+.timer { font-size:24px; font-weight:bold; color:#c0392b; }
+.question { display:none; margin-top:20px; padding:15px; background:#fff; border-radius:8px; }
+.active { display:block; }
+.options label { display:block; margin:6px 0; cursor:pointer; }
+button { margin-top:15px; padding:10px 18px; }
+.hidden { display:none; }
+.card { margin-top:10px; padding:10px; border:1px solid #ccc; border-radius:6px; }
+</style>
+</head>
+
+<body>
+
+<h1>SCFHS Baseline Diagnostic</h1>
+<p>60 seconds total. No feedback during test.</p>
+
+<p><strong>Candidate Name:</strong></p>
+<input type="text" id="candidateName" placeholder="Enter full name" style="padding:8px; width:300px;">
+
+<div class="timer" id="timer">60</div>
+
+<form id="quizForm">
+<div id="questions"></div>
+
+<button type="button" onclick="nextQuestion()">Next</button>
+<button type="button" onclick="submitQuiz()">Submit</button>
+</form>
+
+<div id="result" class="hidden"></div>
+<div id="review" class="hidden"></div>
+
+<script>
+window.onload = function () {
+
+let cohort = [];
+
+const bank = [
+{q:"Patient suddenly hypotensive.",o:["Document BP","Reassess later","Elevate legs & assess airway","Call physician"],a:"C",e:{A:"DELAY",B:"DELAY",D:"SCOPE"}},
+{q:"SpO2 88%.",o:["Document","Apply oxygen","Wait order","Reassess"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"ASSESSMENT"}},
+{q:"IV site swollen cool.",o:["Continue","Stop IV","Call MD","Document"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Chest tightness IV.",o:["Stop infusion","Slow","Call MD","Reassure"],a:"A",e:{B:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Confused out of bed.",o:["Restrain","Call family","Ensure safety","Document"],a:"C",e:{A:"OVER",B:"DELAY",D:"DELAY"}},
+{q:"Vomiting unconscious.",o:["Document","Turn side airway","Call MD","Reassess"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Tachypnea restless.",o:["Reassure","Oxygen","Document","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}},
+{q:"Bleeding wound.",o:["Observe","Pressure","Call MD","Document"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Dizzy low BP.",o:["Document","Vitals+safety","Wait","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}},
+{q:"Airway obstruction.",o:["Reassure","Assess airway","Document","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}},
+{q:"Seizure begins.",o:["Document","Protect airway","Call MD","Reassess"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Hypoglycemia.",o:["Document","Give glucose","Call MD","Observe"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"High fever child.",o:["Wait","Cool measures","Call MD","Document"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"IV infiltration.",o:["Continue","Stop IV","Call MD","Reassess"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Shortness breath.",o:["Document","Oxygen","Wait","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}},
+{q:"Fall risk stands.",o:["Ignore","Ensure safety","Call MD","Document"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Allergic rash.",o:["Observe","Stop cause","Call MD","Document"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Chest pain.",o:["Wait ECG","Oxygen","Document","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}},
+{q:"Unresponsive.",o:["Document","Assess airway","Call MD","Reassess"],a:"B",e:{A:"DELAY",C:"SCOPE",D:"DELAY"}},
+{q:"Cyanosis low O2.",o:["Reassure","Oxygen","Document","Call MD"],a:"B",e:{A:"DELAY",C:"DELAY",D:"SCOPE"}}
+];
+
+// render
+const container = document.getElementById("questions");
+bank.forEach((item,i)=>{
+  const div=document.createElement("div");
+  div.className="question"+(i===0?" active":"");
+  div.id="q"+i;
+  let html=`<p><strong>${i+1}. ${item.q}</strong></p>`;
+  item.o.forEach((opt,j)=>{
+    const L=["A","B","C","D"][j];
+    html+=`<label><input type="radio" name="q${i}" value="${L}"> ${opt}</label>`;
+  });
+  div.innerHTML=html;
+  container.appendChild(div);
+});
+
+let current=0;
+window.nextQuestion=function(){
+  if(current<bank.length-1){
+    document.getElementById("q"+current).classList.remove("active");
+    current++;
+    document.getElementById("q"+current).classList.add("active");
+  }
+};
+
+// timer
+let time=60;
+const timerEl=document.getElementById("timer");
+const countdown=setInterval(()=>{
+  time--;
+  timerEl.innerText=time;
+  if(time<=0){clearInterval(countdown);submitQuiz();}
+},1000);
+
+// submit
+window.submitQuiz=function(){
+clearInterval(countdown);
+
+let score=0,delay=0,scope=0,abc=0,assessment=0,md=0;
+
+bank.forEach((item,i)=>{
+  const sel=document.querySelector(`input[name="q${i}"]:checked`);
+  if(sel){
+    if(sel.value===item.a){score++;}
+    else{
+      const tag=item.e[sel.value];
+      if(tag==="DELAY")delay++;
+      if(tag==="SCOPE"){scope++;md++;}
+      if(tag==="ABC")abc++;
+      if(tag==="ASSESSMENT")assessment++;
+    }
+  }
+});
+
+document.getElementById("quizForm").style.display="none";
+
+const name=document.getElementById("candidateName").value||"Unknown";
+
+const data={name,score,delay,scope,abc,assessment,md,timeUsed:60-time};
+cohort.push(data);
+
+const res=document.getElementById("result");
+res.classList.remove("hidden");
+
+res.innerHTML=`
+<h2>Result</h2>
+<p>${name}</p>
+<p>Score ${score}/20</p>
+<p>Delay:${delay} Scope:${scope} ABC:${abc} Assessment:${assessment}</p>
+<p>MD Dependency:${md}</p>
+<button onclick="downloadCSV()">Download CSV</button>
+<button onclick="showDashboard()">Dashboard</button>
+<button onclick="showReview()">Review</button>
+`;
+
+window.reviewBank=bank;
+};
+
+// CSV
+window.downloadCSV=function(){
+let csv="Name,Score,Delay,Scope,ABC,Assessment,MD,Time\n";
+cohort.forEach(r=>{
+csv+=`${r.name},${r.score},${r.delay},${r.scope},${r.abc},${r.assessment},${r.md},${r.timeUsed}\n`;
+});
+const blob=new Blob([csv],{type:'text/csv'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="SCFHS_results.csv";
+a.click();
+};
+
+// dashboard
+window.showDashboard=function(){
+const res=document.getElementById("result");
+let html="<h2>Dashboard</h2>";
+cohort.forEach(r=>{
+html+=`<div class="card">${r.name} | Score:${r.score} | Delay:${r.delay} | Scope:${r.scope}</div>`;
+});
+res.innerHTML+=html;
+};
+
+// review
+window.showReview=function(){
+const rev=document.getElementById("review");
+rev.classList.remove("hidden");
+let html="<h2>Review</h2>";
+reviewBank.forEach((q,i)=>{
+const sel=document.querySelector(`input[name="q${i}"]:checked`);
+const user=sel?sel.value:"None";
+html+=`<p>${i+1}. ${q.q}<br>Your:${user} | Correct:${q.a}</p>`;
+});
+rev.innerHTML=html;
+};
+
+};
+</script>
+
+</body>
+</html>
